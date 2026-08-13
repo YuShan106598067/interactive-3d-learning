@@ -21,9 +21,7 @@ Start a local HTTP server from the project root and open the pages in your brows
 
 Then open in your browser:
 
-- http://localhost:8000/usertest.html (quiz demo)
-- http://localhost:8000/left.html (navigation buttons)
-- http://localhost:8000/introduce.html
+- http://localhost:8000/introduce2.html
 
 Notes:
 
