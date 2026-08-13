@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="main">
+
+</head>
+<body background="­I´º.«ö¶s/back4.jpg" CLASS=A1>
+<STYLE TYPE="TEXT/CSS">
+    <!--
+
+
+       p.A1
+       {FONT-FAMILY:Matura MT Script Capitals;COLOR:#50381F;
+
+       }
+	   p.A2
+       {FONT-FAMILY:µØ±d¶®­·ÅéW3; COLOR:#6F9F21;
+       }
+	   
+	   a {
+       color:#F7572F;text-decoration: none;
+       }
+  
+	-->
+</STYLE>
+<form>
+
+<body onLoad="init(); window.setTimeout('show_secs()',1);">
+    <font size="+1">
+	
+	
+</form>
+
+	
+<script>
+var ap_name = navigator.appName;
+var ap_vinfo = navigator.appVersion;
+var ap_ver = parseFloat(ap_vinfo.substring(0,ap_vinfo.indexOf('(')));
+var time_start = new Date();
+var clock_start = time_start.getTime();
+var dl_ok=false;
+function init ()
+	{
+	if(ap_name=="Netscape" && ap_ver>=3.0)
+	dl_ok=true; 
+	return true;
+	}
+	function get_time_spent ()
+	{ 
+	var time_now = new Date();
+	return((time_now.getTime() - clock_start)/1000); 
+	}
+	function show_secs () // show the time user spent on the side
+	{ 
+	var i_total_secs = Math.round(get_time_spent()); 
+	var i_secs_spent = i_total_secs % 60;
+	var i_mins_spent = Math.round((i_total_secs-30)/60); 
+	var s_secs_spent = "" + ((i_secs_spent>9) ? i_secs_spent : "0" + i_secs_spent);
+	var s_mins_spent = "" + ((i_mins_spent>9) ? i_mins_spent : "0" + i_mins_spent);
+	document.fm0.time_spent.value = s_mins_spent + ":" + s_secs_spent;
+	window.setTimeout('show_secs()',1000); 
+	}
+
+
+
+</script>
+
+<form name="fm0" onSubmit="0">
+<h3>
+<center>
+	<p class=A2><img src="­I´º.«ö¶s/03.png"  width="90" height="60" ></a><br>
+    <INPUT type="text" name="time_spent" size=7 onFocus="this.blur()" ></p>
+</center>
+
+	
+    <a href="introduce.html">
+	<button type="button" style="border:1px #E1381F ;background-color:transparent;">
+	<img src="­I´º.«ö¶s/08.png" width="175" height="50"></button>
+	
+	<a style="text-decoration: none">
+	<a href="introduce2.html">
+	<button type="button" style="border:1px #E1381F ;background-color:transparent;">
+	<img src="­I´º.«ö¶s/09.png" width="175" height="50"></button>
+	
+	
+	<a href="usetestin.html">
+	<button type="button" style="border:1px #E1381F ;background-color:transparent;text-decoration: none">
+	<img src="­I´º.«ö¶s/10.png" width="175" height="50"></button>
+	
+	
+	<a href="me.html">
+	<button type="button" style="border:1px #E1381F ;background-color:transparent;text-decoration:none;">
+	<img src="­I´º.«ö¶s/12.png" width="175" height="50"></button>
+	
+	<br>
+	<a style="text-decoration: none">
+	<button type="button" style="border:1px #E1381F ;background-color:transparent;text-decoration:none;" onclick='parent.location="new  1.html";'>
+	<img src="­I´º.«ö¶s/11.png" width="175" height="50"></button>
+    
+	
+    
+</table>  
+
+
+	
+
+
+
+</form>
+
+
+
+</body>
+
+
+
+
+
+
+
+</html>

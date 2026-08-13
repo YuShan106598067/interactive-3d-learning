@@ -1,0 +1,382 @@
+
+<html>
+
+<head>
+
+
+
+<script type="text/javascript" src="../GLjs/glMatrix-0.9.5.min.js"></script>
+
+<script id="shader-fs" type="x-shader/x-fragment">
+    precision mediump float;
+
+    varying vec4 vColor;
+
+    void main(void) {
+        gl_FragColor = vColor;
+    }
+</script>
+
+<script id="shader-vs" type="x-shader/x-vertex">
+    attribute vec3 aVertexPosition;
+    attribute vec4 aVertexColor;
+
+    uniform mat4 uMVPMatrix;
+
+    varying vec4 vColor;
+
+    void main(void) {
+        gl_Position = uMVPMatrix * vec4(aVertexPosition, 1.0);
+        vColor = aVertexColor;
+    }
+</script>
+
+
+<script type="text/javascript">
+
+    var gl;
+    var xRot = 0;
+    var yRot = 0;
+    var zRot= 0;
+
+    function initGL(canvas) {
+	try {
+            gl = canvas.getContext("webgl");
+            gl.viewportWidth = canvas.width;
+            gl.viewportHeight = canvas.height;
+        } catch (e) {
+	    try {
+		gl = canvas.getContext("experimental-webgl");
+        	gl.viewportWidth = canvas.width;
+            	gl.viewportHeight = canvas.height;
+	    } catch (e) { }
+        }
+        if (!gl) {
+            alert("Could not initialise WebGL, sorry :-(\nPlease to \"http://get.webgl.org\" get one");
+	    if("click ok to continue")
+		window.location = "http://get.webgl.org";
+        }
+    }
+
+
+    function getShader(gl, id) {
+        var shaderScript = document.getElementById(id);
+        if (!shaderScript) {
+            return null;
+        }
+
+        var str = shaderScript.textContent;
+
+        var shader;
+        if (shaderScript.type == "x-shader/x-fragment") {
+            shader = gl.createShader(gl.FRAGMENT_SHADER);
+        } else if (shaderScript.type == "x-shader/x-vertex") {
+            shader = gl.createShader(gl.VERTEX_SHADER);
+        } else {
+            return null;
+        }
+
+        gl.shaderSource(shader, str);
+        gl.compileShader(shader);
+
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+            alert(gl.getShaderInfoLog(shader));
+            return null;
+        }
+
+        return shader;
+    }
+
+
+    var shaderProgram;
+
+    function initShaders() {
+        var fragmentShader = getShader(gl, "shader-fs");
+        var vertexShader = getShader(gl, "shader-vs");
+
+        shaderProgram = gl.createProgram();
+        gl.attachShader(shaderProgram, vertexShader);
+        gl.attachShader(shaderProgram, fragmentShader);
+        gl.linkProgram(shaderProgram);
+
+        if (!gl.getProgramParameter(shaderProgram, gl.LINK_STATUS)) {
+            alert("Could not initialise shaders");
+        }
+
+        gl.useProgram(shaderProgram);
+
+        shaderProgram.vertexPositionAttribute = gl.getAttribLocation(shaderProgram, "aVertexPosition");
+        gl.enableVertexAttribArray(shaderProgram.vertexPositionAttribute);
+
+        shaderProgram.vertexColorAttribute = gl.getAttribLocation(shaderProgram, "aVertexColor");
+        gl.enableVertexAttribArray(shaderProgram.vertexColorAttribute);
+
+        shaderProgram.mvpMatrixUniform = gl.getUniformLocation(shaderProgram, "uMVPMatrix");
+    }
+
+
+    var mvMatrix = mat4.create();
+    var mvMatrixStack = [];
+    var pMatrix = mat4.create();
+
+    function mvPushMatrix() {
+        var copy = mat4.create();
+        mat4.set(mvMatrix, copy);
+        mvMatrixStack.push(copy);
+    }
+
+    function mvPopMatrix() {
+        if (mvMatrixStack.length == 0) {
+            throw "Invalid popMatrix!";
+        }
+        mvMatrix = mvMatrixStack.pop();
+    }
+
+
+    function setMatrixUniforms() {
+	var mvpMatrix = mat4.create();
+	mat4.multiply(pMatrix, mvMatrix, mvpMatrix);
+        gl.uniformMatrix4fv(shaderProgram.mvpMatrixUniform, false, mvpMatrix);
+    }
+
+
+    function degToRad(degrees) {
+        return degrees * Math.PI / 180;
+    }
+
+
+    var pyramidVertexPositionBuffer;
+    var pyramidVertexColorBuffer;
+    var cubeVertexPositionBuffer;
+    var cubeVertexColorBuffer;
+    var cubeVertexIndexBuffer;
+
+    function initBuffers() {
+        pyramidVertexPositionBuffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, pyramidVertexPositionBuffer);
+        var vertices = [
+            // Front face
+             0.0,  1.0,  0.0,
+            -1.0, -1.0,  1.0,
+             1.0, -1.0,  1.0,
+
+            // Right face
+             0.0,  1.0,  0.0,
+             1.0, -1.0,  1.0,
+             1.0, -1.0, -1.0,
+
+            // Back face
+             0.0,  1.0,  0.0,
+             1.0, -1.0, -1.0,
+            -1.0, -1.0, -1.0,
+
+            // Left face
+             0.0,  1.0,  0.0,
+            -1.0, -1.0, -1.0,
+            -1.0, -1.0,  1.0,
+
+            // square bottom, triangle 1
+             1.0, -1.0,  1.0,
+             1.0, -1.0, -1.0,
+            -1.0, -1.0, -1.0,
+	    // square bottom, triangle 2
+             1.0, -1.0,  1.0,
+            -1.0, -1.0, -1.0,
+            -1.0, -1.0, 1.0
+        ];
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW);
+        pyramidVertexPositionBuffer.itemSize = 3;
+        pyramidVertexPositionBuffer.numItems = 18;
+
+        pyramidVertexColorBuffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, pyramidVertexColorBuffer);
+
+        var colors = [
+            // Front face
+            0.2, 0.7, 0.9, 1.0,
+            0.2, 0.7, 0.9, 1.0,
+            0.2, 0.7, 0.9, 1.0,
+
+            // Right face
+            0.0, 0.2, 0.3, 1.0,
+            0.0, 0.2, 0.3, 1.0,
+            0.0, 0.2, 0.3, 1.0,
+
+            // Back face
+            0.0, 0.4, 0.6, 1.0,
+            0.0, 0.4, 0.6, 1.0,
+            0.0, 0.4, 0.6, 1.0,
+
+            // Left face
+            0.6, 0.9, 1.0, 1.0,
+            0.6, 0.9, 1.0, 1.0,
+            0.6, 0.9, 1.0, 1.0,
+
+            // Back face, triangle 1
+            0.4, 0.8, 0.9, 1.0,
+            0.4, 0.8, 0.9, 1.0,
+            0.4, 0.8, 0.9, 1.0,
+            // Back face, triangle 2
+            0.4, 0.8, 0.9, 1.0,
+            0.4, 0.8, 0.9, 1.0,
+            0.4, 0.8, 0.9, 1.0,
+        ];
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(colors), gl.STATIC_DRAW);
+        pyramidVertexColorBuffer.itemSize = 4;
+        pyramidVertexColorBuffer.numItems = 18;
+
+
+
+    }
+	
+
+    var rPyramid = 0;
+    var rCube = 0;
+	var currentlyPressedKeys = {};
+
+
+
+    function handleKeyDown(event) {
+		currentlyPressedKeys[event.keyCode] = true;
+
+    }
+
+    function handleKeyUp(event) {
+		currentlyPressedKeys[event.keyCode] = false;
+    }
+	
+	
+	
+    function drawScene() {
+        gl.viewport(0, 0, gl.viewportWidth, gl.viewportHeight);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+        mat4.perspective(45, gl.viewportWidth / gl.viewportHeight, 0.1, 100.0, pMatrix);
+
+        mat4.identity(mvMatrix);
+
+        mat4.translate(mvMatrix, [0.0, 0.0, -5.0]);
+
+        mvPushMatrix();
+        mat4.rotate(mvMatrix, degToRad(xRot), [1, 0, 0]);
+        mat4.rotate(mvMatrix, degToRad(yRot), [0, 1, 0]);
+        mat4.rotate(mvMatrix, degToRad(zRot), [0, 0, 1]);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, pyramidVertexPositionBuffer);
+        gl.vertexAttribPointer(shaderProgram.vertexPositionAttribute, pyramidVertexPositionBuffer.itemSize, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, pyramidVertexColorBuffer);
+        gl.vertexAttribPointer(shaderProgram.vertexColorAttribute, pyramidVertexColorBuffer.itemSize, gl.FLOAT, false, 0, 0);
+
+        setMatrixUniforms();
+        gl.drawArrays(gl.TRIANGLES, 0, pyramidVertexPositionBuffer.numItems);
+
+        mvPopMatrix();
+
+
+
+
+
+    }
+
+    var xstart =0;
+	var ystart =0;
+	var zstart =0;
+    var lastTime = 0;
+	
+		function handleKeys() {
+
+    if (currentlyPressedKeys[37]) {
+      xstart = 0;
+      ystart = 100;
+	  zstart = 0;
+    }
+    if (currentlyPressedKeys[39]) {
+      xstart = 100;
+	  ystart = 0;
+	  zstart = 0;	  
+    }
+    if (currentlyPressedKeys[38]) {
+      xstart = 0;
+	  ystart = 0;
+      zstart = 100;
+    }
+    if (currentlyPressedKeys[40]) {
+      xstart = 0;
+	  ystart = 0;
+	  zstart = 0;
+    }
+		
+	}
+
+    function animate() {
+        var timeNow = new Date().getTime();
+        if (lastTime != 0) {
+            var elapsed = timeNow - lastTime;
+			xRot += (xstart * elapsed) / 1000.0;
+			yRot += (ystart * elapsed) / 1000.0;
+			zRot += (zstart * elapsed) / 1000.0;
+           
+            rCube -= (75 * elapsed) / 1000.0;
+        }
+        lastTime = timeNow;
+    }
+
+
+    function tick() {
+        window.requestAnimationFrame(tick);
+		handleKeys();
+        drawScene();
+        animate();
+    }
+
+
+
+    function webGLStart() {
+        var canvas = document.getElementById("canvas");
+        initGL(canvas);
+        initShaders();
+        initBuffers();
+
+        gl.clearColor(1.0, 1.0, 0.7, 1.0);
+        gl.enable(gl.DEPTH_TEST);
+		
+		document.onkeydown = handleKeyDown;
+		document.onkeyup = handleKeyUp;
+
+        tick();
+    }
+
+</script>
+
+
+</head>
+<center>
+<STYLE TYPE="TEXT/CSS">
+    <!--
+
+	   p.A1
+       {FONT-FAMILY:Arial Unicode MS; COLOR:#5C4930;font-size:22px;
+       }
+	   p.A2
+       {FONT-FAMILY:Arial Unicode MS; COLOR:#CB3333;font-size:20px;
+       }
+  
+	-->
+</STYLE>
+<body onload="webGLStart();"   background="back13.png" style='background-size:97%;'>
+
+
+    <canvas id="canvas" style="border: none;" width="350" height="350"></canvas><br>
+	
+	<P CLASS=A1>觀察三角錐體的轉動<br>
+	學會3D座標的相對位置後，現在讓我們實際來觀察物體的轉動吧!</p><P CLASS=A2>
+	
+	按鍵盤右鍵沿著 X 軸旋轉&nbsp;&nbsp;&nbsp;&nbsp;按鍵盤左鍵沿著 Y 軸旋轉<br>
+	按鍵盤上鍵沿著 Z 軸旋轉&nbsp;&nbsp;&nbsp;&nbsp;按鍵盤下鍵停止所有轉動</p>
+
+
+	
+</body>
+</center>
+</html>
